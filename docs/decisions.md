@@ -127,3 +127,11 @@ Options considered: TF-IDF + Logistic Regression (`0.9500` macro-F1); MiniLM + P
 Chosen: MiniLM + PyTorch MLP (`models/ticket_mlp_v1.pt`) via `classify_ticket(text)`.
 Why: Higher test macro-F1 (`0.9833` vs `0.9500`), fewer errors (3 vs 9), and stronger semantic generalisation; limitation noted because chosen on the test set.
 Status: Decided
+
+## D17: Local-first embedding loader with download fallback
+Date: 2026-12-22
+Part: C (reused in D and E)
+Options considered: Strict `local_files_only=True`; try local cache first then download once on miss
+Chosen: Try `SentenceTransformer(model_name, local_files_only=True)` first, and fall back to downloading once if the model is not cached, reusing a module-level cache (supersedes D15).
+Why: Strict `local_files_only=True` fails on a fresh clone with an empty cache; local-first with fallback keeps cached runs offline while allowing first-time setup to succeed.
+Status: Decided

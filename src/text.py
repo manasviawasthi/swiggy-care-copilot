@@ -110,13 +110,16 @@ def tfidf_manual(corpus, doc_index, term):
 
 
 def get_embedding_model(model_name=EMBED_MODEL_NAME):
-    """Load and cache the local sentence-transformers embedding model."""
+    """Load and cache the sentence-transformers model (local cache first, download fallback)."""
     if model_name not in _EMBED_MODEL_CACHE:
         from sentence_transformers import SentenceTransformer
 
-        _EMBED_MODEL_CACHE[model_name] = SentenceTransformer(
-            model_name, local_files_only=True
-        )
+        try:
+            _EMBED_MODEL_CACHE[model_name] = SentenceTransformer(
+                model_name, local_files_only=True
+            )
+        except Exception:
+            _EMBED_MODEL_CACHE[model_name] = SentenceTransformer(model_name)
     return _EMBED_MODEL_CACHE[model_name]
 
 
