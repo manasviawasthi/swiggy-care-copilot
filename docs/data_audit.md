@@ -65,3 +65,30 @@ Raw ticket file (`data/raw/tickets.csv`): 900 rows, 4 columns, 150 rows per cate
 Shape: (4080, 21)
 Duplicate rows: 80
 ```
+
+## Cleaning Decisions (Task A5)
+
+Implemented in `clean_orders(df)` (`src/data.py`) and saved to `data/processed/orders_clean.csv`.
+
+| Step | Action | Real Output | Justification |
+|---|---|---|---|
+| Deduplication | `drop_duplicates(keep="first")` | 4,080 → 4,000 rows; 4,000 unique `order_id` | Removes the 80 exact duplicate rows so orders are not double-counted. |
+| Date parsing | `pd.to_datetime(order_date, format="%d-%m-%Y")` | dtype `datetime64[us]` | Explicit format prevents day/month ambiguity in `DD-MM-YYYY` text dates. |
+| `restaurant_rating` imputation | Fill 165 missing cells with median | Median = `4.1` | Median is robust to mild skew (-0.1368), preserves realistic 0.1-step ratings inside `[2.5, 5.0]`, and matches the brief's midpoint. |
+| `customer_age` imputation | Fill 189 missing cells with median | Median = `41.0` | Median stays an exact integer inside `[18, 65]` without introducing decimal ages (mean is 40.80). |
+| Outlier handling | Add boolean `is_high_value_order` via 1.5 x IQR (`< -31.00` or `> 705.00`) | 410 `True` rows (10.25%) | Deleting IQR outliers would be wrong: only 8 values are injected extremes (4,999–8,874 INR), while the other 402 are legitimate high-value orders with a 12.683% refund rate vs 10.446% for normal orders. Flagging preserves data and gives models a signal. |
+
+### Verification Output (`python src/data.py`)
+
+```text
+Saved: data\processed\orders_clean.csv
+Cleaned shape: (4000, 22)
+Total missing values: 0
+Unique order_id: 4000
+order_date dtype: datetime64[us]
+restaurant_rating median used: 4.1
+customer_age median used: 41.0
+is_high_value_order True count: 410
+is_high_value_order refund rate: 12.683 %
+non-high-value refund rate: 10.446 %
+```

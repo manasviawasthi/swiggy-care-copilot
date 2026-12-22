@@ -47,3 +47,19 @@ Options considered: to be filled when decided
 Chosen: to be filled when decided
 Why: to be filled when decided
 Status: Pending
+
+## D7: Imputation statistic for missing numeric columns
+Date: 2026-12-22
+Part: A
+Options considered: Median; mean
+Chosen: Fill missing `restaurant_rating` (4.1) and `customer_age` (41.0) with column medians computed after deduplication.
+Why: Median is robust to skew (-0.1368 for rating) and stays on clean valid values inside `[2.5, 5.0]` and integer `[18, 65]` (mean age is 40.80).
+Status: Decided
+
+## D8: High-value order outlier handling
+Date: 2026-12-22
+Part: A
+Options considered: Flag with `is_high_value_order`; delete IQR outlier rows
+Chosen: Flag `order_value_inr` outliers outside `[-31.00, 705.00]` with boolean `is_high_value_order` instead of deleting them.
+Why: The 1.5 x IQR rule flags 410 rows, far more than the 8 injected extremes (4,999-8,874 INR); flagged orders have a 12.683% refund rate vs 10.446% for others.
+Status: Decided
