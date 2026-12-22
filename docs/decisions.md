@@ -43,10 +43,10 @@ Status: Decided
 ## D6: Bin edges for distance_band
 Date: 2026-12-22
 Part: A
-Options considered: to be filled when decided
-Chosen: to be filled when decided
-Why: to be filled when decided
-Status: Pending
+Options considered: Equal-width bins; quantile-inspired manual edges covering 0 to infinity
+Chosen: `[0.0, 2.5, 5.0, 8.0, inf]` with labels `short`, `medium`, `long`, `very_long` (`right=True, include_lowest=True`).
+Why: Actual distances span 0.4 to 14.0 km (Q1=2.4, median=3.7, Q3=5.4, p90=7.31), giving balanced bands (`short`=1155, `medium`=1668, `long`=898, `very_long`=279) with zero nulls and safe coverage for any future API distance.
+Status: Decided
 
 ## D7: Imputation statistic for missing numeric columns
 Date: 2026-12-22
@@ -62,4 +62,12 @@ Part: A
 Options considered: Flag with `is_high_value_order`; delete IQR outlier rows
 Chosen: Flag `order_value_inr` outliers outside `[-31.00, 705.00]` with boolean `is_high_value_order` instead of deleting them.
 Why: The 1.5 x IQR rule flags 410 rows, far more than the 8 injected extremes (4,999-8,874 INR); flagged orders have a 12.683% refund rate vs 10.446% for others.
+Status: Decided
+
+## D9: Fixed one-hot categories and deferred scaling
+Date: 2026-12-22
+Part: A
+Options considered: Dynamic `get_dummies` and pre-split scaling; fixed category lists and train-only scaling in Part B
+Chosen: Use fixed category lists for nominal one-hot encoding and perform no scaling in `build_features`.
+Why: Fixed categories ensure single-row inference produces the same 40-column schema as the 4,000-row batch table; deferring scaling to Part B prevents test-set leakage.
 Status: Decided
