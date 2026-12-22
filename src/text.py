@@ -1,9 +1,17 @@
 """Ticket text cleaning, TF-IDF, embedding and classification helpers (Part C)."""
 
 import math
+import os
 import re
+import joblib
+import numpy as np
+import pandas as pd
 from nltk.stem import PorterStemmer
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, confusion_matrix, f1_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 
 CLASS_LABELS = [
     "app_or_account",
@@ -13,6 +21,12 @@ CLASS_LABELS = [
     "refund_status",
     "wrong_or_missing_item",
 ]
+
+EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
+TFIDF_MODEL_PATH = os.path.join("models", "ticket_tfidf_v1.pkl")
+MLP_MODEL_PATH = os.path.join("models", "ticket_mlp_v1.pt")
+TICKETS_PATH = os.path.join("data", "raw", "tickets.csv")
+RANDOM_STATE = 42
 
 _STEMMER = PorterStemmer()
 _STOP_WORDS = set(ENGLISH_STOP_WORDS)
@@ -87,3 +101,79 @@ def tfidf_manual(corpus, doc_index, term):
     df = sum(1 for d in corpus if term in d)
     idf = math.log(len(corpus) / df)
     return tf * idf
+
+
+def get_ticket_split(tickets_path=TICKETS_PATH):
+    """Return deterministic stratified 80/20 split of raw tickets."""
+    df = pd.read_csv(tickets_path)
+    X_train, X_test, y_train, y_test = train_test_split(
+        df["ticket_text"].tolist(),
+        df["category"].tolist(),
+        test_size=0.2,
+        random_state=RANDOM_STATE,
+        stratify=df["category"],
+    )
+    return X_train, X_test, y_train, y_test
+
+
+def train_tfidf_classifier(save_path=TFIDF_MODEL_PATH):
+    """Train TF-IDF + Logistic Regression pipeline (C4) and save to models/."""
+    X_train, X_test, y_train, y_test = get_ticket_split()
+
+    pipeline = Pipeline(
+        [
+            (
+                "tfidf",
+                TfidfVectorizer(
+                    preprocessor=preprocess_to_string,
+                    token_pattern=r"(?u)\b\w+\b",
+                ),
+            ),
+            (
+                "clf",
+                LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
+            ),
+        ]
+    )
+    pipeline.fit(X_train, y_train)
+    y_pred = pipeline.predict(X_test)
+    train_pred = pipeline.predict(X_train)
+
+    os.makedirs(os.path.dirname(save_path) or ".", exist_ok=True)
+    joblib.dump(pipeline, save_path)
+
+    metrics = {
+        "train_macro_f1": float(f1_score(y_train, train_pred, average="macro")),
+        "test_macro_f1": float(f1_score(y_test, y_pred, average="macro")),
+        "report": classification_report(
+            y_test, y_pred, labels=CLASS_LABELS, digits=4, output_dict=True
+        ),
+        "report_text": classification_report(
+            y_test, y_pred, labels=CLASS_LABELS, digits=4
+        ),
+        "cm": confusion_matrix(y_test, y_pred, labels=CLASS_LABELS),
+        "X_test": X_test,
+        "y_test": y_test,
+        "y_pred": list(y_pred),
+    }
+    return pipeline, metrics
+
+
+if __name__ == "__main__":
+    # Import via module path so custom preprocessors pickle as src.text.*, not __main__.*
+    from src.text import train_tfidf_classifier as _train_tfidf
+
+    _, m = _train_tfidf()
+    print("=== C4: TF-IDF + LOGISTIC REGRESSION ===")
+    print(f"Train macro-F1: {m['train_macro_f1']:.4f}")
+    print(f"Test  macro-F1: {m['test_macro_f1']:.4f}")
+    print("\nClassification report (test):")
+    print(m["report_text"])
+    print("Confusion matrix (rows=true, cols=pred):")
+    print(CLASS_LABELS)
+    print(m["cm"])
+    print("Row sums:", m["cm"].sum(axis=1).tolist())
+    print("\nTest errors:")
+    for i, (txt, yt, yp) in enumerate(zip(m["X_test"], m["y_test"], m["y_pred"])):
+        if yt != yp:
+            print(f"  [{i}] true={yt} pred={yp} | {txt}")
