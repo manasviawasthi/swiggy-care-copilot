@@ -20,7 +20,7 @@ All outputs below come directly from `src/tools.py`, `src/memory.py`, and `src/a
 | 1 | Empty or whitespace-only message | None (0) | Polite refusal (direct) | No |
 | 2 | Order ID regex `\bORD\d+\b` matched, but fails `^ORD\d{6}$` | None (0) | Polite refusal asking for `ORD` + 6 digits | No |
 | 3 | No order ID, and message asks about past turns or key facts | None (0) | `[MEMORY]` (top recalled turn for recall questions, else key facts via `.get()`) | No |
-| 4 | No order ID, not lateness/comp, greeting/intro (`Hi, I am ...`) | None (0) | `[CARE]` polite welcome (never `[MEMORY]`) | No |
+| 4 | No order ID, not lateness/comp, greeting/intro (`Hi, I am ...`) | None (0) | `[MEMORY]` polite welcome using stored name/city | No |
 | 5a | Valid order ID present, or remembered `last_order_id` on lateness/compensation message → `get_order_details` returns `{"error": ...}` | `get_order_details` only (1) | Polite order-not-found refusal | No |
 | 5b | Valid order ID (or remembered `last_order_id` on lateness/compensation message) → order found | `get_order_details`, `check_delay_compensation`, `predict_refund_risk` (3) | `[P01]` containing order ID, delay in minutes, INR amount, and risk flag | No |
 | 6 | Any remaining policy question | `search_policy` (1) | Top retrieved policy `[P01]`–`[P12]`, or `INSUFFICIENT_CONTEXT` if `< MIN_SCORE` | Yes (`0.22`) |
@@ -45,7 +45,7 @@ One `Memory` session (`MAX_CONTEXT_TOKENS = 150`, tokens approximated as whitesp
 
 ```text
 Turn 1: USER=Hi, I am Aarav from Pune.
-  ANSWER: Hi Aarav! Nice to meet you from Pune. How can I help with your Swiggy order or care policy today? [CARE]
+  ANSWER: Hi Aarav! Nice to meet you from Pune. How can I help with your Swiggy order or care policy today? [MEMORY]
   TOOLS: [] | BUF_VIEW_TOKENS: 27 | DROPPED_OLDER: False | TOTAL_BUF_TURNS: 2
   RECALLED(pre): []
   KEY_FACTS: {'name': 'Aarav', 'city': 'Pune'}

@@ -221,7 +221,7 @@ def run_agent(message, session=None):
             f"Message is a greeting/introduction with no order ID or policy question "
             f"(category={category}). Greet politely and remember customer facts."
         )
-        chunk = {"id": "CARE", "text": greeting}
+        chunk = {"id": "MEMORY", "text": greeting}
         prompt = build_prompt(raw_text, chunks=[chunk], history=history_text)
         ans = mock_llm(prompt)
         trace.append(_make_trace_entry(thought, "none", perception, ans))

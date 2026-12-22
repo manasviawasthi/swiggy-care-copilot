@@ -158,7 +158,7 @@ Part: E
 Options considered: Always prepend memory chunk; task-specific first chunk ordering
 Chosen: For delay/compensation answers put the tool result tagged `[P01]` first (containing delay in minutes and INR amount); for memory questions put `[MEMORY]` first (recalled turn or key facts); for greetings use `[CARE]`; for policy questions put the top retrieved policy first and apply `MIN_SCORE = 0.22` only to retrieved policy evidence.
 Why: `mock_llm` answers strictly from the first Context chunk, so putting `[MEMORY]` first globally would break tool and policy answers, while applying `MIN_SCORE` to tool or memory answers would falsely refuse valid responses.
-Status: Decided
+Status: Superseded by D23
 
 ## D21: Key-fact extraction rules in Memory
 Date: 2026-12-22
@@ -174,4 +174,12 @@ Part: E
 Options considered: Raising exceptions; generic error text; specific polite refusal messages with next-step guidance
 Chosen: Empty messages ask for a question or order ID (0 tools); malformed IDs quote the bad ID and ask for `ORD` + 6 digits (0 tools); unknown valid IDs call `get_order_details` once and ask the user to double-check the ID.
 Why: Prevents crashes and wasted tool calls while giving clear, actionable responses; verified on `'   '` (0 calls), `ORD00026` (0 calls), and `ORD999999` (1 call).
+Status: Decided
+
+## D23: Greeting reply uses [MEMORY] source tag
+Date: 2026-12-22
+Part: E
+Options considered: Keep custom `[CARE]` tag; use `[MEMORY]` tag
+Chosen: Greeting/intro replies use the `[MEMORY]` source tag instead of `[CARE]` (supersedes D20).
+Why: The brief allows only a policy ID (`[P01]`–`[P12]`) or `[MEMORY]` as a source tag, and the greeting reply uses the customer's stored name and city.
 Status: Decided
