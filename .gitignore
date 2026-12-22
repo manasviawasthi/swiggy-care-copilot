@@ -9,3 +9,6 @@ env/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+docs/problem_statement.md
+docs/architecture.md
+docs/implementation_plan.md
