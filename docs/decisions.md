@@ -183,3 +183,19 @@ Options considered: Keep custom `[CARE]` tag; use `[MEMORY]` tag
 Chosen: Greeting/intro replies use the `[MEMORY]` source tag instead of `[CARE]` (supersedes D20).
 Why: The brief allows only a policy ID (`[P01]`–`[P12]`) or `[MEMORY]` as a source tag, and the greeting reply uses the customer's stored name and city.
 Status: Decided
+
+## D24: API error status codes and blank-input validation in app.py
+Date: 2026-12-22
+Part: F
+Options considered: Catch blank inputs inside agent (HTTP 200); reject blank `/triage` and `/ask` inputs at the Pydantic boundary (HTTP 422); return HTTP 400 for unknown `customer_id`
+Chosen: Return HTTP `422` for missing fields, wrong types, and blank/whitespace-only `text`, `message`, or `session_id`; return HTTP `400` with clean JSON detail for unknown `customer_id` in `/predict-risk` (while `run_agent` itself still politely refuses empty strings when called directly in Python).
+Why: Ensures every POST endpoint rejects invalid payloads with a proper HTTP error status and no traceback, while preserving Phase E's direct-call `run_agent("   ", session)` polite refusal behavior.
+Status: Decided
+
+## D25: Startup preloading and in-memory session store
+Date: 2026-12-22
+Part: F
+Options considered: Load models per request; preload once in FastAPI lifespan handler with in-memory `session_id` dict
+Chosen: Preload `model_v2.pkl`, `customer_segments.csv`, `all-MiniLM-L6-v2`, and `ticket_mlp_v1.pt` once at startup in `lifespan`, and store one `Memory` per `session_id` in a module dictionary.
+Why: Keeps `/predict-risk` (~25–37 ms) and `/triage` (~20–25 ms) responsive on CPU with no external database required for localhost serving; sessions reset on server restart (documented limitation).
+Status: Decided
