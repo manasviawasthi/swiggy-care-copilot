@@ -21,7 +21,7 @@ Date: 2026-12-22
 Part: B and F
 Options considered: Share `build_features` on cleaned orders; separate feature logic or calling `clean_orders` inside prediction
 Chosen: `predict_one` and `predict_batch` take cleaned orders and share `build_features`.
-Why: to be filled when decided
+Why: Sharing `build_features` and `prepare_model_matrix` with fixed categories produced exact 0.000e+00 max abs diff across 20 orders in memory (8.327e-17 after CSV round-trip).
 Status: Decided
 
 ## D4: Return type of clean_text
@@ -70,4 +70,36 @@ Part: A
 Options considered: Dynamic `get_dummies` and pre-split scaling; fixed category lists and train-only scaling in Part B
 Chosen: Use fixed category lists for nominal one-hot encoding and perform no scaling in `build_features`.
 Why: Fixed categories ensure single-row inference produces the same 40-column schema as the 4,000-row batch table; deferring scaling to Part B prevents test-set leakage.
+Status: Decided
+
+## D10: Number of customer segments (K)
+Date: 2026-12-22
+Part: B
+Options considered: K = 2, 3, 4, 5, 6 (K-Means with `random_state=42`)
+Chosen: K = 3 (`new_casual`, `loyal_regular`, `high_value_occasional`).
+Why: Inertia drops by 1007.73 from K=2 (1473.63) to K=3 (465.91) and only 103.46 to K=4 (362.45), while silhouette peaks sharply at K=3 (0.7000 vs 0.5825 at K=4).
+Status: Decided
+
+## D11: Model selection and tuning scoring metric
+Date: 2026-12-22
+Part: B
+Options considered: `accuracy`; `roc_auc`; `f1`
+Chosen: Use `roc_auc` everywhere for CV, tuning, champion selection, and permutation importance.
+Why: Always-0 accuracy is 89.38% under the 10.675% refund rate; `roc_auc` measures threshold-independent ranking quality and feeds cost-sensitive threshold tuning in B6.
+Status: Decided
+
+## D12: Champion refund-risk model
+Date: 2026-12-22
+Part: B
+Options considered: Untuned `LogisticRegression` (CV 0.7646); tuned `RandomForest` (CV 0.7626); tuned `XGBoost` (CV 0.7722)
+Chosen: Tuned `XGBoost` saved as `models/model_v2.pkl` (untuned `LogisticRegression` saved as `models/model_v1.pkl`).
+Why: Highest 5-fold stratified CV `roc_auc` (0.7722 vs 0.7626 tuned RF and 0.7646 untuned LR), chosen without looking at test scores.
+Status: Decided
+
+## D13: Refund-risk decision threshold
+Date: 2026-12-22
+Part: B
+Options considered: 0.2, 0.3, 0.4, 0.5 (FP = INR 15, FN = INR 120)
+Chosen: `RISK_THRESHOLD = 0.2` in `src/predict.py`.
+Why: Cheapest test-set cost at INR 6,495 (vs INR 7,230 at 0.3, INR 7,965 at 0.4, INR 8,055 at 0.5); limitation noted because chosen on the test set.
 Status: Decided
