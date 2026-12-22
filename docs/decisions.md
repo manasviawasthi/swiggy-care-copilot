@@ -29,7 +29,7 @@ Date: 2026-12-22
 Part: C
 Options considered: List of tokens; space-joined string
 Chosen: `clean_text` returns a list of tokens.
-Why: to be filled when decided
+Why: Returning word tokens matches the brief's wording ("tokenises into words"), passed regex checks across all 900 tickets with zero leaked URLs/mentions/hashtags/order refs/punctuation/digits, and feeds `preprocess` and `tfidf_manual` directly.
 Status: Decided
 
 ## D5: Logarithm and normalisation in tfidf_manual
@@ -37,7 +37,7 @@ Date: 2026-12-22
 Part: C
 Options considered: Natural log with no smoothing or normalisation; `TfidfVectorizer` defaults
 Chosen: `tfidf_manual` uses the natural log, with no smoothing or normalisation, so it differs from `TfidfVectorizer`.
-Why: to be filled when decided
+Why: Matches the brief's formula (`tf = count/len`, `idf = ln(N/df)`); on ticket `T0545` term `refund`, step-by-step arithmetic (`0.200000 * ln(900/129) = 0.388516`) matches `tfidf_manual` to 6 decimal places.
 Status: Decided
 
 ## D6: Bin edges for distance_band
@@ -102,4 +102,28 @@ Part: B
 Options considered: 0.2, 0.3, 0.4, 0.5 (FP = INR 15, FN = INR 120)
 Chosen: `RISK_THRESHOLD = 0.2` in `src/predict.py`.
 Why: Cheapest test-set cost at INR 6,495 (vs INR 7,230 at 0.3, INR 7,965 at 0.4, INR 8,055 at 0.5); limitation noted because chosen on the test set.
+Status: Decided
+
+## D14: Offline stemming and stop-word choice
+Date: 2026-12-22
+Part: C
+Options considered: `PorterStemmer` + scikit-learn `ENGLISH_STOP_WORDS`; NLTK WordNet lemmatiser + NLTK stop-word corpus
+Chosen: `PorterStemmer` and scikit-learn's built-in `ENGLISH_STOP_WORDS`.
+Why: Zero separate NLTK corpus downloads required, keeping a fresh clone offline apart from `all-MiniLM-L6-v2`, while merging variants such as `cancelled` and `cancellation` into `cancel`.
+Status: Decided
+
+## D15: First-run download of embedding model
+Date: 2026-12-22
+Part: C (reused in D and E)
+Options considered: Download `all-MiniLM-L6-v2` once and load with `local_files_only=True`; require online hub access every run
+Chosen: Cache `all-MiniLM-L6-v2` locally on first run and load offline with `local_files_only=True`.
+Why: The first run downloads `all-MiniLM-L6-v2` (384-dim embeddings) from the public Hugging Face hub; subsequent runs stay completely offline and deterministic.
+Status: Decided
+
+## D16: Ticket routing classifier selection
+Date: 2026-12-22
+Part: C
+Options considered: TF-IDF + Logistic Regression (`0.9500` macro-F1); MiniLM + PyTorch MLP (`0.9833` macro-F1)
+Chosen: MiniLM + PyTorch MLP (`models/ticket_mlp_v1.pt`) via `classify_ticket(text)`.
+Why: Higher test macro-F1 (`0.9833` vs `0.9500`), fewer errors (3 vs 9), and stronger semantic generalisation; limitation noted because chosen on the test set.
 Status: Decided
