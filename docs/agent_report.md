@@ -139,4 +139,12 @@ Turn 12: USER=What did I ask earlier about changing my number?
 
 ## E7: Single Agent vs Several Agents
 
-A single agent is the right design for Swiggy Care Copilot because the toolset is small (four fast local Python functions), routing rules are deterministic and easy to inspect in one place, and there is no real LLM latency or context conflict across tools. Keeping one loop avoids unnecessary orchestration overhead, simplifies tracing (`thought`, `action`, `action_input`, `observation`), and shares one `Memory` instance cleanly per session. Splitting into multiple agents would make sense only if the system grew to include live payment reversals, restaurant outreach, fraud escalation, or separate compliance reviews with different permissions and SLAs. In that multi-agent setup, a **Triage Agent** would classify intent and validate IDs, handing structured context to an **Order Operations Agent** (order lookups, P01 credits, refund-risk scoring) or a **Policy Specialist Agent** (RAG retrieval with citations). A **Supervisor / Escalation Agent** would receive the combined result, check high-risk or low-confidence flags, enforce policy guardrails, and either send the final reply or route the ticket to a human care executive.
+1. A single agent fits Swiggy Care Copilot because the toolset is small (four fast local Python functions).
+2. Deterministic routing rules keep the entire decision flow easy to inspect and audit in one module.
+3. Because the mock LLM runs offline with no token bottleneck, combining tools in one loop adds no latency overhead.
+4. One shared `Memory` instance cleanly tracks buffer, key facts, and vector recall per session with a uniform trace format.
+5. Splitting into multiple agents makes sense only if the system adds live payment reversals, restaurant outreach, fraud checks, or separate SLAs.
+6. In a multi-agent design, a **Triage Agent** would classify intent, validate IDs, and hand structured context downstream.
+7. An **Order Operations Agent** would own order lookups, P01 compensation checks, and refund-risk scoring.
+8. A **Policy Specialist Agent** would handle RAG retrieval, citation checks, and refusal thresholds.
+9. A **Supervisor / Escalation Agent** would merge results, enforce guardrails on high-risk or low-confidence cases, and route to human executives.
