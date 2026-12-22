@@ -6,7 +6,7 @@ All numbers below come directly from `python -m src.rag` and `python -m src.llm`
 
 | Chunker | Chunk Count | Total Characters | Notes |
 |---|---|---|---|
-| Section chunker (`## P01` to `## P12`) | 12 | 2,976 (policy sections) | One complete policy per chunk, carrying its policy ID (`P01`–`P12`). |
+| Section chunker (`## P01` to `## P12`) | 12 | 2,929 (policy sections) | One complete policy per chunk, carrying its policy ID (`P01`–`P12`); excludes the 47-char title header and inter-section blank lines. |
 | Fixed-size chunker (200 chars) | 15 | 2,976 | Non-overlapping 200-character slices across the full handbook text. |
 
 ### Three Fixed-Size Chunks That Cut Words or Sentences
