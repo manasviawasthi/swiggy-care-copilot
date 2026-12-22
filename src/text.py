@@ -35,6 +35,7 @@ RANDOM_STATE = 42
 _STEMMER = PorterStemmer()
 _STOP_WORDS = set(ENGLISH_STOP_WORDS)
 _EMBED_MODEL_CACHE = {}
+_MLP_MODEL_CACHE = {}
 
 # Compiled in strict task C1 order: URLs -> mentions -> order refs -> hashtags -> punct/digits
 _URL_RE = re.compile(r"https?://\S+|www\.\S+")
@@ -288,6 +289,42 @@ def train_mlp_classifier(
         "y_pred": test_pred,
     }
     return model, metrics
+
+
+def load_mlp_classifier(model_path=MLP_MODEL_PATH):
+    """Load and cache the trained TicketMLP weights for routing inference."""
+    if model_path not in _MLP_MODEL_CACHE:
+        model = TicketMLP(
+            input_dim=EMBED_DIM,
+            hidden_dim=128,
+            num_classes=len(CLASS_LABELS),
+            dropout=0.3,
+        )
+        state = torch.load(model_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(state)
+        model.eval()
+        _MLP_MODEL_CACHE[model_path] = model
+    return _MLP_MODEL_CACHE[model_path]
+
+
+def classify_ticket(text):
+    """Classify a ticket message using the chosen MiniLM + PyTorch MLP router.
+
+    Returns (category, confidence) where confidence is the softmax probability.
+    """
+    cleaned = light_clean_text(text)
+    emb = encode_texts([cleaned])
+    x = torch.tensor(emb, dtype=torch.float32)
+
+    model = load_mlp_classifier()
+    model.eval()
+    with torch.no_grad():
+        logits = model(x)
+        probs = torch.softmax(logits, dim=1)[0]
+        idx = int(torch.argmax(probs).item())
+        conf = float(probs[idx].item())
+
+    return CLASS_LABELS[idx], conf
 
 
 if __name__ == "__main__":
