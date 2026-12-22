@@ -1,8 +1,11 @@
+fastapi==0.168.4
 joblib==1.6.0
 nltk==3.10.4
 numpy==2.2.1
 pandas==3.0.3
+pydantic==2.13.5
 scikit-learn==1.10.0
 sentence-transformers==6.3.0
 torch==2.14.1
+uvicorn==0.52.4
 xgboost==3.5.0
