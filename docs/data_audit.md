@@ -92,3 +92,40 @@ is_high_value_order True count: 410
 is_high_value_order refund rate: 12.683 %
 non-high-value refund rate: 10.446 %
 ```
+
+## Feature Engineering Decisions (Task A6)
+
+Implemented in `build_features(df)` (`src/features.py`) and saved to `data/processed/orders_features.csv` (4,000 rows, 40 columns, 0 missing values).
+
+### `distance_band` Edges and Counts
+
+Edges: `[0.0, 2.5, 5.0, 8.0, inf]` (`right=True, include_lowest=True`). `delivery_distance_km` ranges from 0.4 km to 14.0 km (Q1 = 2.4, median = 3.7, Q3 = 5.4, p90 = 7.31); using `inf` as the upper edge guarantees any positive distance from a live API request lands in a band without nulls.
+
+| Band | Range (km) | Count |
+|---|---|---|
+| `short` | `[0.0, 2.5]` | 1,155 |
+| `medium` | `(2.5, 5.0]` | 1,668 |
+| `long` | `(5.0, 8.0]` | 898 |
+| `very_long` | `(8.0, inf)` | 279 |
+
+### Ordinal Encoding of `membership_level`
+
+Explicit mapping: `Basic = 0` (677 rows), `Silver = 1` (1,107 rows), `Gold = 2` (2,216 rows). Alphabetical integer encoding would be wrong because it sorts `Basic = 0`, `Gold = 1`, `Silver = 2`, which places the highest tier between the two lower tiers. Any linear or distance-based model reading that column would then treat `Gold` as closer to `Basic` than `Silver` is, distorting the true progression `Basic < Silver < Gold`.
+
+### Date Parsing and Fixed One-Hot Categories
+
+- `build_features` accepts `datetime64`, raw `DD-MM-YYYY` strings, and `YYYY-MM-DD` strings produced when `orders_clean.csv` is saved and re-read.
+- Nominal columns use fixed category lists (`city_tier`, `cuisine_category`, `payment_mode`, `weather`) so single-row inference in later Parts produces the exact same 40-column schema as batch feature building.
+
+### Deferred Scaling and Known Simplification
+
+No feature scaling is performed in `build_features`. Fitting a scaler on all 4,000 rows before splitting would leak test-set means and standard deviations into training, making test evaluation overly optimistic; scaling is therefore deferred to Part B where it is fitted strictly on the training split. Note as a known simplification that cleaning medians (Task A5), IQR outlier fences (Task A5), and customer segmentation (Part B) are computed on all rows by design.
+
+### Verification Output (`python src/features.py`)
+
+```text
+Saved: data\processed\orders_features.csv
+Features shape: (4000, 40)
+Missing distance_band: 0
+Total missing values: 0
+```
