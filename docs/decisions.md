@@ -118,7 +118,7 @@ Part: C (reused in D and E)
 Options considered: Download `all-MiniLM-L6-v2` once and load with `local_files_only=True`; require online hub access every run
 Chosen: Cache `all-MiniLM-L6-v2` locally on first run and load offline with `local_files_only=True`.
 Why: The first run downloads `all-MiniLM-L6-v2` (384-dim embeddings) from the public Hugging Face hub; subsequent runs stay completely offline and deterministic.
-Status: Decided
+Status: Superseded by D17
 
 ## D16: Ticket routing classifier selection
 Date: 2026-12-22
