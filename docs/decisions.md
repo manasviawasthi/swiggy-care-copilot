@@ -151,3 +151,27 @@ Options considered: 0.15, 0.22, 0.30, 0.35
 Chosen: `MIN_SCORE = 0.22` in `src/llm.py`.
 Why: Highest out-of-scope score is `0.1381` (`OOS2`) and lowest in-scope score is `0.2763` (`Q04`); `0.22` sits cleanly in the `0.1382` gap, refusing `3/3` out-of-scope queries and `0/12` in-scope queries.
 Status: Decided
+
+## D20: Context chunk ordering for mock_llm
+Date: 2026-12-22
+Part: E
+Options considered: Always prepend memory chunk; task-specific first chunk ordering
+Chosen: For delay/compensation answers put the tool result tagged `[P01]` first (containing delay in minutes and INR amount); for memory questions put `[MEMORY]` first (recalled turn or key facts); for greetings use `[CARE]`; for policy questions put the top retrieved policy first and apply `MIN_SCORE = 0.22` only to retrieved policy evidence.
+Why: `mock_llm` answers strictly from the first Context chunk, so putting `[MEMORY]` first globally would break tool and policy answers, while applying `MIN_SCORE` to tool or memory answers would falsely refuse valid responses.
+Status: Decided
+
+## D21: Key-fact extraction rules in Memory
+Date: 2026-12-22
+Part: E
+Options considered: Case-insensitive matching with city allow-list; case-sensitive capitalised-word matching with no city allow-list
+Chosen: Match name after `"I am"` or `"My name is"` and city after `"from"` using case-sensitive `[A-Z][a-z]+` patterns without restricting cities to `orders.csv`; update `last_order_id` only on valid `ORD\d{6}`.
+Why: Rejects false captures such as `"I am waiting"` and `"debited from my account"`, while still capturing valid names and cities (e.g., `"Aarav"` and `"Pune"`) even if a session names a city outside `orders.csv`.
+Status: Decided
+
+## D22: Polite refusal wording for invalid inputs
+Date: 2026-12-22
+Part: E
+Options considered: Raising exceptions; generic error text; specific polite refusal messages with next-step guidance
+Chosen: Empty messages ask for a question or order ID (0 tools); malformed IDs quote the bad ID and ask for `ORD` + 6 digits (0 tools); unknown valid IDs call `get_order_details` once and ask the user to double-check the ID.
+Why: Prevents crashes and wasted tool calls while giving clear, actionable responses; verified on `'   '` (0 calls), `ORD00026` (0 calls), and `ORD999999` (1 call).
+Status: Decided
