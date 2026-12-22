@@ -5,7 +5,7 @@ Date: 2026-12-22
 Part: D
 Options considered: Single JSON file; separate metadata and vector files
 Chosen: Policy chunks stored in one JSON file, `data/processed/policy_chunks.json` (ID, text, vector).
-Why: to be filled when decided
+Why: With only 12 policies (384 floats each), one human-readable JSON file avoids sync drift between separate metadata and numpy files and loads directly with the standard library.
 Status: Decided
 
 ## D2: Unknown customer_id handling in predict_one
@@ -13,7 +13,7 @@ Date: 2026-12-22
 Part: B
 Options considered: Clear error; documented fallback
 Chosen: `predict_one` returns a clear error for an unknown `customer_id`, with no silent fallback.
-Why: to be filled when decided
+Why: Silently guessing a segment hides missing customer records and skews refund-risk scores; raising `ValueError` (verified with `C9999` in Part B) fails loudly and cleanly.
 Status: Decided
 
 ## D3: Shared feature pipeline for prediction modes
@@ -134,4 +134,20 @@ Part: C (reused in D and E)
 Options considered: Strict `local_files_only=True`; try local cache first then download once on miss
 Chosen: Try `SentenceTransformer(model_name, local_files_only=True)` first, and fall back to downloading once if the model is not cached, reusing a module-level cache (supersedes D15).
 Why: Strict `local_files_only=True` fails on a fresh clone with an empty cache; local-first with fallback keeps cached runs offline while allowing first-time setup to succeed.
+Status: Decided
+
+## D18: Keyword retrieval baseline design
+Date: 2026-12-22
+Part: D
+Options considered: Raw substring count; unique non-stopword token overlap count
+Chosen: Lowercase, strip punctuation with `[a-z0-9]+`, remove scikit-learn `ENGLISH_STOP_WORDS`, and count unique query words present in the chunk (reported for both chunkers).
+Why: Reuses the same offline stop-word list as Part C, avoids substring false hits (e.g. matching short words inside unrelated tokens), and matches the brief's exact description (5/12 hit@1 on both chunkers vs 10/12 semantic).
+Status: Decided
+
+## D19: Minimum cosine similarity threshold (MIN_SCORE)
+Date: 2026-12-22
+Part: D
+Options considered: 0.15, 0.22, 0.30, 0.35
+Chosen: `MIN_SCORE = 0.22` in `src/llm.py`.
+Why: Highest out-of-scope score is `0.1381` (`OOS2`) and lowest in-scope score is `0.2763` (`Q04`); `0.22` sits cleanly in the `0.1382` gap, refusing `3/3` out-of-scope queries and `0/12` in-scope queries.
 Status: Decided
