@@ -80,7 +80,7 @@ Cost model: false positive (FP) = INR 15 (proactive check), false negative (FN) 
 | 0.4 | 712 | 3 | 66 | 19 | 0.8636 | 0.2235 | 0.3551 | 7,965 |
 | 0.5 | 714 | 1 | 67 | 18 | 0.9474 | 0.2118 | 0.3462 | 8,055 |
 
-**Chosen `RISK_THRESHOLD`:** `0.2` (saved in `src/predict.py`), giving the lowest test-set cost of INR 6,495. **Limitation:** This threshold was selected on the test set, so the reported cost and F1 at 0.2 are slightly optimistic and should be re-validated on a separate validation set or out-of-time orders before production use.
+**Chosen `RISK_THRESHOLD`:** `0.2` (saved in `src/predict.py`), giving the lowest test-set cost of INR 6,495. **Limitation:** This threshold was selected on the test set, so the reported cost and F1 at 0.2 are slightly optimistic and should be re-validated on a separate validation set or out-of-time orders before production use. The cheapest threshold (0.2) is also the lowest one tested, so a lower value might cost less; the brief limits the table to four thresholds.
 
 ## B7: Regularization and Feature Importance
 
